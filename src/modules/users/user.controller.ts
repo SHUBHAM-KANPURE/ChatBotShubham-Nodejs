@@ -19,7 +19,6 @@ export class UserController {
     });
   };
 
-  /** Dev bootstrap only (not mounted in production). */
   create = async (req: Request, res: Response): Promise<void> => {
     const { body } = validated(req, createUserSchema);
     const user = await this.service.createUser(body);

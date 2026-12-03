@@ -18,7 +18,6 @@ export class ChatService {
     if (userAId === userBId) {
       throw AppError.badRequest('VALIDATION_ERROR', 'Cannot create a chat with the same user');
     }
-    // You may only open a chat that you are part of.
     if (auth.userId !== userAId && auth.userId !== userBId) {
       throw AppError.forbidden('You can only create chats that include yourself');
     }
@@ -29,7 +28,6 @@ export class ChatService {
     return this.chats.getOrCreateDirect(userAId, userBId);
   }
 
-  /** Shared authorization check used by every chat-scoped operation. 404 if no chat, 403 if not a member. */
   async assertMember(chatId: string, userId: string): Promise<ChatRecord> {
     const chat = await this.chats.findById(chatId);
     if (!chat) throw AppError.notFound('CHAT_NOT_FOUND', 'Chat does not exist');
@@ -39,8 +37,6 @@ export class ChatService {
     return chat;
   }
 
-  // ------------------------------------------------------------------ groups
-
   private async assertUsersExist(ids: string[]): Promise<void> {
     const existing = new Set(await this.users.findExistingIds(ids));
     const missing = ids.filter((id) => !existing.has(id));
@@ -49,7 +45,6 @@ export class ChatService {
     }
   }
 
-  /** Member + group + admin check for management actions. */
   private async assertGroupAdmin(chatId: string, userId: string): Promise<ChatRecord> {
     const chat = await this.assertMember(chatId, userId);
     if (chat.type !== 'GROUP') throw AppError.badRequest('NOT_A_GROUP', 'This operation is only available for group chats');
@@ -76,7 +71,7 @@ export class ChatService {
   async addMembers(auth: AuthUser, chatId: string, userIds: string[]): Promise<ChatRecord> {
     const chat = await this.assertGroupAdmin(chatId, auth.userId);
     const incoming = [...new Set(userIds)].filter((id) => !chat.memberIds.includes(id));
-    if (incoming.length === 0) return chat; // everyone is already in: idempotent
+    if (incoming.length === 0) return chat;
     if (chat.memberIds.length + incoming.length > MAX_GROUP_MEMBERS) {
       throw AppError.badRequest('VALIDATION_ERROR', `A group can have at most ${MAX_GROUP_MEMBERS} members`);
     }
@@ -84,7 +79,6 @@ export class ChatService {
     return this.chats.addMembers(chatId, incoming);
   }
 
-  /** Admins can remove anyone; any member can remove themselves (leave). */
   async removeMember(auth: AuthUser, chatId: string, targetUserId: string): Promise<void> {
     const chat = await this.assertMember(chatId, auth.userId);
     if (chat.type !== 'GROUP') throw AppError.badRequest('NOT_A_GROUP', 'This operation is only available for group chats');

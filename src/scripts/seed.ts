@@ -1,7 +1,6 @@
 import { createPrismaClient } from '../config/database';
 import { loadEnv } from '../config/env';
 
-/** Creates three fixed demo users (ids match the Postman collection). Idempotent. */
 async function main(): Promise<void> {
   const env = loadEnv();
   const prisma = createPrismaClient(env.DATABASE_URL);

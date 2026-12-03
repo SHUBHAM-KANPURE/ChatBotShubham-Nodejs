@@ -17,7 +17,6 @@ export interface TestContext {
   messages: InMemoryMessageStore;
   receipts: InMemoryReceiptStore;
   errors: unknown[];
-  /** supertest agent pre-authenticated as `userId` via the dev header. */
   as: (userId: string) => {
     post: (url: string) => request.Test;
     get: (url: string) => request.Test;
@@ -56,7 +55,6 @@ export async function buildTestApp(userIds: string[] = ['alice', 'bob', 'carol',
   };
 }
 
-/** Creates the alice<->bob chat and returns its id. */
 export async function createChat(ctx: TestContext, a = 'alice', b = 'bob'): Promise<string> {
   const res = await ctx.as(a).post('/chat/create').send({ userAId: a, userBId: b });
   return (res.body as { chatId: string }).chatId;
@@ -67,7 +65,6 @@ export async function sendMessage(ctx: TestContext, chatId: string, senderId: st
   return (res.body as { message: { id: string } }).message.id;
 }
 
-/** Creates a group via the API (creator becomes ADMIN) and returns its id. */
 export async function createGroup(ctx: TestContext, creator: string, others: string[], name = 'Team'): Promise<string> {
   const res = await ctx.as(creator).post('/chat/group').send({ name, memberIds: others });
   return (res.body as { chat: { id: string } }).chat.id;

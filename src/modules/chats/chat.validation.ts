@@ -1,6 +1,5 @@
 import { z } from 'zod';
 
-/** Ids are used as Firestore document ids / path segments: no slashes, bounded length. */
 export const idSchema = z
   .string()
   .min(1)
@@ -21,7 +20,6 @@ const groupName = z.string().trim().min(1, 'Group name cannot be empty').max(100
 export const createGroupSchema = z.object({
   body: z.object({
     name: groupName,
-    /** Other members. The authenticated creator is added automatically (as ADMIN). */
     memberIds: z.array(idSchema).min(1, 'A group needs at least one other member').max(MAX_GROUP_MEMBERS - 1),
   }),
 });

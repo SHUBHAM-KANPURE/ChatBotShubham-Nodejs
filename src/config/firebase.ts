@@ -15,7 +15,6 @@ function isServiceAccountFile(value: unknown): value is ServiceAccountFile {
   return typeof v.project_id === 'string' && typeof v.client_email === 'string' && typeof v.private_key === 'string';
 }
 
-/** Initialises the Admin SDK once. Credentials come only from the environment / a file outside the repo. */
 export function createFirestore(env: Env): Firestore {
   const existing: App | undefined = getApps()[0];
   if (existing) return getFirestore(existing);
@@ -34,12 +33,10 @@ export function createFirestore(env: Env): Firestore {
       credential: cert({
         projectId: env.FIREBASE_PROJECT_ID,
         clientEmail: env.FIREBASE_CLIENT_EMAIL,
-        // .env files store the key with literal "\n" sequences.
         privateKey: env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n'),
       }),
     });
   } else {
-    // Emulator mode: no credentials required (env validation guarantees the project id).
     app = initializeApp({ projectId: env.FIREBASE_PROJECT_ID });
   }
   return getFirestore(app);

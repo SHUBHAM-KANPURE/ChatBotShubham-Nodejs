@@ -36,7 +36,6 @@ export class UserService {
     const hasMore = rows.length > limit;
     const page = rows.slice(0, limit);
 
-    // One bounded Firestore read per chat on the page (<= limit), in parallel.
     const chats = await Promise.all(
       page.map(async (chat) => ({ chat, latestMessage: await this.messages.latest(chat.id) })),
     );

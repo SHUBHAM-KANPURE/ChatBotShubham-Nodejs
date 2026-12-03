@@ -37,7 +37,6 @@ export class ReceiptService {
   ): Promise<{ lastSeen: LastSeen; updated: boolean }> {
     assertActingAs(auth, userId, 'userId');
     await this.chatService.assertMember(chatId, userId);
-    // Also proves the message belongs to THIS chat (lookup is scoped to chats/{chatId}/messages).
     const target = await this.requireMessage(chatId, messageId);
     return this.receipts.advanceLastSeen(chatId, userId, target, isAfter, async (id) => {
       const m = await this.messages.findById(chatId, id);

@@ -1,6 +1,5 @@
 import { AppError } from './app-error';
 
-/** Opaque keyset cursor for the chat list: (lastActivityAt, id). */
 export interface ChatCursor {
   at: Date;
   id: string;

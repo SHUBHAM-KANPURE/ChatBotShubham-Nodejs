@@ -5,7 +5,6 @@ import type { LastSeen, ReadReceipt, ReceiptStore } from '../../src/modules/rece
 import type { UserRecord, UserRepository } from '../../src/modules/users/user.repository';
 import type { ChatCursor } from '../../src/utils/cursor';
 
-/** Strictly increasing fake clock so "server timestamps" are deterministic. */
 export class FakeClock {
   private t = Date.UTC(2026, 0, 1);
   tick(ms = 1000): Date {
@@ -33,12 +32,11 @@ export class InMemoryUserRepository implements UserRepository {
 
 export class InMemoryChatRepository implements ChatRepository {
   readonly chats = new Map<string, ChatRecord>();
-  readonly directKeys = new Map<string, string>(); // models the UNIQUE(directKey) constraint
+  readonly directKeys = new Map<string, string>();
   createCalls = 0;
   private seq = 0;
   constructor(private readonly clock: FakeClock) {}
 
-  /** Test helper to create a group chat (no API for it in the mandatory scope). */
   addGroup(memberIds: string[]): ChatRecord {
     return this.insertGroup('Test group', memberIds[0]!, memberIds.slice(1));
   }
@@ -64,7 +62,7 @@ export class InMemoryChatRepository implements ChatRepository {
     c.memberIds = c.memberIds.filter((m) => m !== userId);
     c.adminIds = c.adminIds.filter((m) => m !== userId);
     const first = c.memberIds[0];
-    if (c.adminIds.length === 0 && first) c.adminIds = [first]; // same promotion rule as the real repository
+    if (c.adminIds.length === 0 && first) c.adminIds = [first];
   }
   async rename(chatId: string, name: string): Promise<ChatRecord> {
     const c = this.chats.get(chatId)!;

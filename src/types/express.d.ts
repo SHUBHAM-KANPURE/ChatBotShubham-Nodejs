@@ -6,9 +6,7 @@ export interface AuthUser {
 
 declare module 'express-serve-static-core' {
   interface Request {
-    /** Set by auth middleware. */
     auth?: AuthUser;
-    /** Set by validate middleware: the parsed { params, query, body }. */
     validated?: unknown;
   }
 }

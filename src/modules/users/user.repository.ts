@@ -11,7 +11,6 @@ export interface UserRecord {
 export interface UserRepository {
   create(input: { id?: string; name: string; email: string }): Promise<UserRecord>;
   findById(id: string): Promise<UserRecord | null>;
-  /** Returns the subset of `ids` that exist. */
   findExistingIds(ids: string[]): Promise<string[]>;
 }
 

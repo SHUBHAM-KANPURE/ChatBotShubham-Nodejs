@@ -94,7 +94,7 @@ describe('GET /user/:userId/chats', () => {
     const withCarol = await createChat(ctx, 'alice', 'carol');
     await sendMessage(ctx, withBob, 'bob', 'older');
     await sendMessage(ctx, withCarol, 'alice', 'newest');
-    await createChat(ctx, 'bob', 'carol'); // not alice's
+    await createChat(ctx, 'bob', 'carol');
 
     const res = await ctx.as('alice').get('/user/alice/chats');
     expect(res.status).toBe(200);
@@ -136,7 +136,7 @@ describe('GET /user/:userId/chats', () => {
     expect(pages).toBe(2);
     expect(seen).toHaveLength(4);
     expect(new Set(seen)).toEqual(new Set(ids));
-    expect(seen[0]).toBe(ids[3]); // most recently created = newest activity
+    expect(seen[0]).toBe(ids[3]);
   });
 
   it('400s on a garbage cursor', async () => {

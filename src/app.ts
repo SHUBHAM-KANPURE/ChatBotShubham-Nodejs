@@ -26,12 +26,10 @@ export interface AppDeps {
   messageStore: MessageStore;
   receiptStore: ReceiptStore;
   authProvider: AuthProvider;
-  /** Mounts POST /users (dev bootstrap). Never enable in production: user lifecycle belongs to your identity system. */
   enableUserBootstrap: boolean;
   logger?: Pick<Console, 'error'>;
 }
 
-/** Composition root: wires repositories -> services -> controllers -> routes. No globals, so tests can inject fakes. */
 export function createApp(deps: AppDeps): Express {
   const chatService = new ChatService(deps.chatRepo, deps.userRepo);
   const messageService = new MessageService(chatService, deps.chatRepo, deps.messageStore, deps.logger);

@@ -5,7 +5,6 @@ export const MAX_MESSAGE_LENGTH = 4000;
 export const DEFAULT_PAGE_SIZE = 50;
 export const MAX_PAGE_SIZE = 100;
 
-/** Trim, drop control characters (keeping \n and \t), then require non-empty. Output escaping is the client's job. */
 const messageText = z
   .string()
   .transform((s) => s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim())

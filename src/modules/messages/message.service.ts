@@ -19,9 +19,8 @@ export class MessageService {
 
     const message = await this.messages.create(chatId, senderId, text);
 
-    // Keep the chat list's "latest activity" in sync. The message is already durable, so a failure here
-    // only makes list ordering stale; it must not turn a successful send into an error.
     try {
+      // best effort, a failure here should not fail the send
       await this.chats.touchActivity(chatId, message.createdAt);
     } catch (err) {
       this.logger.error('Failed to update chat lastActivityAt', { chatId, err });
@@ -35,12 +34,10 @@ export class MessageService {
     const page = await this.messages.listPage(chatId, limit, cursor);
     if (!page) throw AppError.badRequest('INVALID_CURSOR', 'The pagination cursor does not match any message in this chat');
 
-    // Pass nextCursor back as `cursor` to load the page of older messages.
     const oldest = page.messages[0];
     return { ...page, nextCursor: page.hasMore && oldest ? oldest.id : null };
   }
 
-  /** Only the original sender can edit, and only while the message is not deleted. */
   async edit(auth: AuthUser, chatId: string, messageId: string, text: string): Promise<MessageRecord> {
     await this.chatService.assertMember(chatId, auth.userId);
     const existing = await this.messages.findById(chatId, messageId);
@@ -53,7 +50,6 @@ export class MessageService {
     return result.message;
   }
 
-  /** Soft delete. Allowed for the sender, and for group admins (moderation). Idempotent. */
   async delete(auth: AuthUser, chatId: string, messageId: string): Promise<MessageRecord> {
     const chat = await this.chatService.assertMember(chatId, auth.userId);
     const existing = await this.messages.findById(chatId, messageId);

@@ -7,7 +7,6 @@ import { addMembersSchema, createChatSchema, createGroupSchema, getChatSchema, r
 export function chatRoutes(controller: ChatController): Router {
   const router = Router();
   router.post('/create', validate(createChatSchema), asyncHandler(controller.create));
-  // Group chats (bonus). Static paths first so they are never captured by /:chatId.
   router.post('/group', validate(createGroupSchema), asyncHandler(controller.createGroup));
   router.get('/:chatId', validate(getChatSchema), asyncHandler(controller.get));
   router.patch('/:chatId', validate(renameGroupSchema), asyncHandler(controller.rename));

@@ -6,7 +6,6 @@ export const serializeMessage = (m: MessageRecord) => ({
   id: m.id,
   chatId: m.chatId,
   senderId: m.senderId,
-  // Deleted messages stay in the timeline as tombstones; their content is never returned.
   text: m.deletedAt ? null : m.text,
   edited: m.deletedAt === null && m.updatedAt.getTime() > m.createdAt.getTime(),
   createdAt: m.createdAt.toISOString(),

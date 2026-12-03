@@ -3,8 +3,7 @@ import { Prisma } from '../generated/prisma/client';
 import { AppError } from '../utils/app-error';
 import type { ErrorBody } from '../utils/api-response';
 
-// gRPC status codes surfaced by the Firestore SDK.
-const GRPC_UNAVAILABLE_LIKE = new Set([4 /* DEADLINE_EXCEEDED */, 7 /* PERMISSION_DENIED */, 8, 14 /* UNAVAILABLE */, 16 /* UNAUTHENTICATED */]);
+const GRPC_UNAVAILABLE_LIKE = new Set([4 , 7 , 8, 14 , 16 ]);
 const PRISMA_CONNECTION_CODES = new Set(['P1000', 'P1001', 'P1002', 'P1008', 'P1017', 'P2024']);
 
 function grpcCode(err: unknown): number | undefined {
@@ -49,7 +48,6 @@ export const notFoundHandler: RequestHandler = (req, _res, next) => {
 export function createErrorHandler(logger: Pick<Console, 'error'> = console): ErrorRequestHandler {
   return (err, _req, res, _next) => {
     const appError = toAppError(err);
-    // Log anything that is the server's fault (5xx), including the original cause. Never leak it to clients.
     if (appError.statusCode >= 500) logger.error('Request failed', err);
 
     const body: ErrorBody = {
