@@ -1,0 +1,10 @@
+node_modules
+dist
+.env
+*.log
+coverage
+src/generated
+serviceAccountKey.json
+*-firebase-adminsdk-*.json
+CLAUDE.md
+.claude/

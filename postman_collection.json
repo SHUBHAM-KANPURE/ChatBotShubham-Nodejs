@@ -1,0 +1,571 @@
+{
+  "info": {
+    "name": "Chat Backend",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Dev auth: the x-user-id header stands in for a real login (development only). Run `npm run seed` first."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "userId",
+      "value": "user_alice"
+    },
+    {
+      "key": "otherUserId",
+      "value": "user_bob"
+    },
+    {
+      "key": "chatId",
+      "value": ""
+    },
+    {
+      "key": "messageId",
+      "value": ""
+    },
+    {
+      "key": "groupId",
+      "value": ""
+    },
+    {
+      "key": "groupMessageId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "0. (dev) Create user",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/users",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": \"user_dave\",\n  \"name\": \"Dave\",\n  \"email\": \"dave@example.com\"\n}"
+        },
+        "description": "Dev bootstrap only. Not mounted in production. Or run `npm run seed` for user_alice / user_bob / user_carol."
+      }
+    },
+    {
+      "name": "1. Create or Get Chat",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-user-id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/chat/create",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "chat",
+            "create"
+          ]
+        },
+        "description": "Authenticated user must be userAId or userBId.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userAId\": \"{{userId}}\",\n  \"userBId\": \"{{otherUserId}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const j = pm.response.json();",
+              "if (j.chatId) pm.collectionVariables.set('chatId', j.chatId);",
+              "pm.test('success', () => pm.expect(j.success).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Send Message",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-user-id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/chat/{{chatId}}/message/send",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "chat",
+            "{{chatId}}",
+            "message",
+            "send"
+          ]
+        },
+        "description": "senderId must equal the authenticated user (x-user-id).",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"senderId\": \"{{userId}}\",\n  \"text\": \"Hello!\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const j = pm.response.json();",
+              "if (j.message) pm.collectionVariables.set('messageId', j.message.id);",
+              "pm.test('201', () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Get Messages",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-user-id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/chat/{{chatId}}/messages?limit=50",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "chat",
+            "{{chatId}}",
+            "messages"
+          ],
+          "query": [
+            {
+              "key": "limit",
+              "value": "50"
+            }
+          ]
+        },
+        "description": "Newest page first, chronological within the page. Pass `cursor=<nextCursor>` for older messages."
+      }
+    },
+    {
+      "name": "4. Mark Message Read (as other user)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-user-id",
+            "value": "{{otherUserId}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/chat/{{chatId}}/message/{{messageId}}/read",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "chat",
+            "{{chatId}}",
+            "message",
+            "{{messageId}}",
+            "read"
+          ]
+        },
+        "description": "Change the x-user-id header to the OTHER user (the sender cannot mark their own message).",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userId\": \"{{otherUserId}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "5. Update Last Seen (as other user)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-user-id",
+            "value": "{{otherUserId}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/chat/{{chatId}}/lastseen",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "chat",
+            "{{chatId}}",
+            "lastseen"
+          ]
+        },
+        "description": "Set x-user-id to the other user. Never moves backwards; `updated:false` when ignored.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userId\": \"{{otherUserId}}\",\n  \"messageId\": \"{{messageId}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "6. List User Chats",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-user-id",
+            "value": "{{userId}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/user/{{userId}}/chats?limit=20",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "user",
+            "{{userId}}",
+            "chats"
+          ],
+          "query": [
+            {
+              "key": "limit",
+              "value": "20"
+            }
+          ]
+        },
+        "description": "Path userId must equal x-user-id."
+      }
+    },
+    {
+      "name": "BONUS",
+      "item": [
+        {
+          "name": "Group chats",
+          "item": [
+            {
+              "name": "B1. Create group (creator = ADMIN)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "x-user-id",
+                    "value": "{{userId}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/chat/group",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "chat",
+                    "group"
+                  ]
+                },
+                "description": "Creator (x-user-id) is added automatically as ADMIN.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Team\",\n  \"memberIds\": [\n    \"user_bob\",\n    \"user_carol\"\n  ]\n}"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const j=pm.response.json();if(j.chat)pm.collectionVariables.set('groupId',j.chat.id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "B2. Get chat details + roles",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "x-user-id",
+                    "value": "{{userId}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/chat/{{groupId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "chat",
+                    "{{groupId}}"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "B3. Rename group (admin)",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "x-user-id",
+                    "value": "{{userId}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/chat/{{groupId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "chat",
+                    "{{groupId}}"
+                  ]
+                },
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Renamed team\"\n}"
+                }
+              }
+            },
+            {
+              "name": "B4. Add members (admin)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "x-user-id",
+                    "value": "{{userId}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/chat/{{groupId}}/members",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "chat",
+                    "{{groupId}}",
+                    "members"
+                  ]
+                },
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"userIds\": [\n    \"user_carol\"\n  ]\n}"
+                }
+              }
+            },
+            {
+              "name": "B5. Remove member (admin) / leave (self)",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "x-user-id",
+                    "value": "{{userId}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/chat/{{groupId}}/members/user_carol",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "chat",
+                    "{{groupId}}",
+                    "members",
+                    "user_carol"
+                  ]
+                },
+                "description": "Admins can remove anyone; any member can remove themselves. Last admin leaving promotes the longest-standing member."
+              }
+            },
+            {
+              "name": "B6. Send message to group",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "x-user-id",
+                    "value": "{{userId}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/chat/{{groupId}}/message/send",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "chat",
+                    "{{groupId}}",
+                    "message",
+                    "send"
+                  ]
+                },
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"senderId\": \"{{userId}}\",\n  \"text\": \"Hello group\"\n}"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const j=pm.response.json();if(j.message)pm.collectionVariables.set('groupMessageId',j.message.id);"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Message edit / delete",
+          "item": [
+            {
+              "name": "B7. Edit message (sender only)",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "x-user-id",
+                    "value": "{{userId}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/chat/{{groupId}}/message/{{groupMessageId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "chat",
+                    "{{groupId}}",
+                    "message",
+                    "{{groupMessageId}}"
+                  ]
+                },
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"text\": \"Hello group (edited)\"\n}"
+                }
+              }
+            },
+            {
+              "name": "B8. Delete message (sender, or group admin)",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "x-user-id",
+                    "value": "{{userId}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/chat/{{groupId}}/message/{{groupMessageId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "chat",
+                    "{{groupId}}",
+                    "message",
+                    "{{groupMessageId}}"
+                  ]
+                },
+                "description": "Soft delete: stays in the timeline as a tombstone with text:null. Idempotent."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

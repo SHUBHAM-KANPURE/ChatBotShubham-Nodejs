@@ -1,0 +1,59 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ChatType {
+  ONE_TO_ONE
+  GROUP
+}
+
+enum MemberRole {
+  ADMIN
+  MEMBER
+}
+
+model User {
+  id        String       @id @default(cuid())
+  name      String
+  email     String       @unique
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  chats     ChatMember[]
+}
+
+model Chat {
+  id           String       @id @default(cuid())
+  type         ChatType
+  /// Group name (NULL for 1:1 chats).
+  name         String?
+  /// Canonical key for 1:1 chats: the two user ids sorted and joined ("a:b").
+  /// UNIQUE => A/B and B/A (and concurrent requests) can never create two chats. NULL for groups.
+  directKey    String?      @unique
+  /// Denormalised "latest activity" used to sort the chat list without scanning Firestore.
+  lastActivityAt DateTime   @default(now())
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  members      ChatMember[]
+
+  @@index([lastActivityAt(sort: Desc), id(sort: Desc)])
+}
+
+model ChatMember {
+  id       String   @id @default(cuid())
+  chatId   String
+  userId   String
+  joinedAt DateTime @default(now())
+  /// Only meaningful for GROUP chats; the group creator starts as ADMIN.
+  role     MemberRole @default(MEMBER)
+  chat     Chat     @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([chatId, userId])
+  @@index([userId])
+}
